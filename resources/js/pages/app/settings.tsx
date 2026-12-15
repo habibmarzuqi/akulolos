@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { Laptop, LoaderCircle, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
+import AppearanceToggleTab from '@/components/appearance-tabs';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -587,6 +588,16 @@ export default function AppSettingsPage({
                                     </div>
                                 </div>
                             )}
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Tampilan &amp; Tema (M02-011)</CardTitle>
+                            <CardDescription>Pilih mode terang, gelap, atau mengikuti sistem perangkat Anda.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <AppearanceToggleTab />
                         </CardContent>
                     </Card>
 

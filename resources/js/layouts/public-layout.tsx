@@ -1,3 +1,4 @@
+import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { Link } from '@inertiajs/react';
 import { type ReactNode } from 'react';
 
@@ -8,12 +9,25 @@ interface PublicLayoutProps {
 export default function PublicLayout({ children }: PublicLayoutProps) {
     return (
         <div className="bg-background text-foreground flex min-h-screen flex-col">
-            <header className="border-border bg-card/95 sticky top-0 z-40 h-16 border-b backdrop-blur">
-                <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
+            <header className="border-border bg-card/95 sticky top-0 z-40 border-b backdrop-blur">
+                <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
                     <Link href="/" className="text-primary text-lg font-bold tracking-tight">
                         AKULOLOS
                     </Link>
-                    <nav className="flex items-center gap-4 text-sm font-medium">
+                    <nav className="flex flex-wrap items-center gap-3 text-sm font-medium sm:gap-4">
+                        <Link href="/programs" className="text-muted-foreground hover:text-foreground">
+                            Program
+                        </Link>
+                        <Link href="/articles" className="text-muted-foreground hover:text-foreground">
+                            Artikel
+                        </Link>
+                        <Link href="/faq" className="text-muted-foreground hover:text-foreground">
+                            FAQ
+                        </Link>
+                        <Link href="/search" className="text-muted-foreground hover:text-foreground">
+                            Cari
+                        </Link>
+                        <AppearanceToggleDropdown />
                         <Link href="/login" className="text-muted-foreground hover:text-foreground">
                             Masuk
                         </Link>

@@ -114,3 +114,211 @@
 | **Risiko** | Penjadwalan cron `akulolos:privacy:process-deletions` pada server/cPanel perlu didaftarkan saat gate deployment. |
 | **Status** | **Done** |
 | **Next Task** | Sprint `S02` — M02 CMS: `M02-001` (Homepage) -> `M02-002` (Landing page) -> `M02-003` (Katalog) |
+
+---
+
+## Sprint `S02` — Bagian 5: `M02-001` Homepage (`PG-001`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-001` (Homepage) |
+| **Page ID** | `PG-001` (`/`) |
+| **Keputusan / Gap** | 1) Tabel V3 CMS (`pages`, `articles`, `media_files`, `banners`) dibuat dengan `DATETIME(6)` + FK `RESTRICT`. 2) `HomepageAction` hanya menampilkan halaman `home` berstatus `published` (`published_at <= now`), artikel terbit, dan banner aktif dalam rentang `start_at..end_at` yang terhubung ke `media_files.visibility = 'public'`. 3) `HtmlSanitizer` membersihkan HTML (`<script>`, `on*`, `javascript:`) dan cache publik `cms.homepage.public.v1` tidak pernah menyimpan data privat atau draft. 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `database/migrations/2026_12_15_000004_create_cms_foundation_tables.php`, `app/Models/{Page,Article,MediaFile,Banner}.php`, `app/Domain/Cms/Services/HtmlSanitizer.php`, `app/Domain/Cms/Actions/HomepageAction.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/{SaveHomepageDraftRequest,PublishHomepageRequest}.php`, `app/Http/Controllers/Cms/HomepageController.php`, `routes/web.php`, `resources/js/pages/welcome.tsx`, `tests/Feature/Cms/HomepageTest.php` |
+| **Migration** | `database/migrations/2026_12_15_000004_create_cms_foundation_tables.php` (migrate + rollback + migrate diuji di MySQL `akulolos`) |
+| **Route** | `GET /` (`home`), `PUT /admin/website-and-cms/homepage` (`admin.cms.homepage.draft`), `POST /admin/website-and-cms/homepage/publish` (`admin.cms.homepage.publish`) |
+| **Permission** | `m02.homepage` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **54 passed (474 assertions)** (`HomepageTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2017 modules`): semua **lulus** |
+| **Risiko** | Editor CMS visual lengkap (`PG-021` `/admin/website-and-cms`) dan halaman publik `PG-041` (`/programs/{slug}`), `PG-002` (`/programs`), `PG-004` (`/articles`) dikerjakan bertahap pada `M02-002` s.d. `M02-010`. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-002` (Landing page) -> `M02-003` (Katalog) -> `M02-004` (Artikel) |
+
+---
+
+## Sprint `S02` — Bagian 6: `M02-002` Landing Page (`PG-041`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-002` (Landing page) |
+| **Page ID** | `PG-041` (`/programs/{slug}`) |
+| **Keputusan / Gap** | 1) Konfigurasi landing page per program disimpan pada tabel `pages` dengan prefix slug `program-{slug}` dan disanitasi via `HtmlSanitizer`. 2) Publik hanya melihat landing page berstatus `published` dengan `published_at <= now` (`DATETIME(6)`) dan banner media `public`; draft atau jadwal masa depan mengembalikan `404`. 3) Cache publik per slug (`cms.landing_page.{slug}.v1`) di-invalidate saat simpan draft atau publikasi. 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/LandingPageAction.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/{SaveLandingPageDraftRequest,PublishLandingPageRequest}.php`, `app/Http/Controllers/Cms/LandingPageController.php`, `routes/web.php`, `resources/js/pages/public/program-landing.tsx`, `tests/Feature/Cms/LandingPageTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `pages`, `banners`, `media_files` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `GET /programs/{slug}` (`programs.show`), `PUT /admin/website-and-cms/landing-pages/{slug}` (`admin.cms.landing_pages.draft`), `POST /admin/website-and-cms/landing-pages/{slug}/publish` (`admin.cms.landing_pages.publish`) |
+| **Permission** | `m02.landing-page` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **56 passed (505 assertions)** (`LandingPageTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2018 modules`): semua **lulus** |
+| **Risiko** | Tautan penuh ke tabel `programs` & `products` (`M03-001`, `M07`) akan dihubungkan setelah `M02-003` (Katalog) dan `M03` MasterData. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-003` (Katalog) -> `M02-004` (Artikel) -> `M02-005` (FAQ) |
+
+---
+
+## Sprint `S02` — Bagian 7: `M02-003` Katalog (`PG-002`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-003` (Katalog) |
+| **Page ID** | `PG-002` (`/programs`) |
+| **Keputusan / Gap** | 1) `KatalogAction` membaca pengantar katalog (`pages.slug = 'catalog'`) dan daftar landing page program terbit (`pages.slug LIKE 'program-%'`, `status = 'published'`, `published_at <= now`) dari cache publik `cms.catalog.public.v1`. 2) Mendukung filter pencarian `q` dan filter program `program` di server tanpa mengekspos draft/konten terjadwal masa depan. 3) Cache katalog di-invalidate saat simpan draft atau publikasi katalog maupun landing page program. 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/{KatalogAction,LandingPageAction}.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/{SaveCatalogDraftRequest,PublishCatalogRequest}.php`, `app/Http/Controllers/Cms/KatalogController.php`, `routes/web.php`, `resources/js/layouts/public-layout.tsx`, `resources/js/pages/public/programs.tsx`, `tests/Feature/Cms/KatalogTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `pages` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `GET /programs` (`programs.index`), `PUT /admin/website-and-cms/catalog` (`admin.cms.catalog.draft`), `POST /admin/website-and-cms/catalog/publish` (`admin.cms.catalog.publish`) |
+| **Permission** | `m02.katalog` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **58 passed (577 assertions)** (`KatalogTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2019 modules`): semua **lulus** |
+| **Risiko** | Filter harga/produk berbayar dari tabel `products` akan ditambahkan pada fase integrasi `M07` Commerce. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-004` (Artikel) -> `M02-005` (FAQ) -> `M02-006` (SEO) |
+
+---
+
+## Sprint `S02` — Bagian 8: `M02-004` Artikel (`PG-004`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-004` (Artikel) |
+| **Page ID** | `PG-004` (`/articles`, `/articles/{slug}`) |
+| **Keputusan / Gap** | 1) `ArtikelAction` mengelola draft, pembaruan konten tersanitasi (`HtmlSanitizer`), dan publikasi terjadwal (`published_at`) pada tabel `articles` dengan `author_id` diambil dari session actor. 2) Cache publik `cms.articles.public.v1` membatasi TTL sampai `published_at` artikel terjadwal terdekat (maks 5 menit) sehingga publikasi terjadwal tayang tepat waktu tanpa membocorkan konten sebelum waktunya. 3) Halaman publik `PG-004` mendukung pencarian `q` dan tampilan detail artikel terbit (`404` untuk draft/terjadwal masa depan). 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/ArtikelAction.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/{StoreArticleRequest,UpdateArticleRequest,PublishArticleRequest}.php`, `app/Http/Controllers/Cms/ArtikelController.php`, `routes/web.php`, `resources/js/layouts/public-layout.tsx`, `resources/js/pages/welcome.tsx`, `resources/js/pages/public/{articles,article-show}.tsx`, `tests/Feature/Cms/ArtikelTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `articles` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `GET /articles` (`articles.index`), `GET /articles/{slug}` (`articles.show`), `POST /admin/website-and-cms/articles` (`admin.cms.articles.store`), `PUT /admin/website-and-cms/articles/{article}` (`admin.cms.articles.update`), `POST /admin/website-and-cms/articles/{article}/publish` (`admin.cms.articles.publish`) |
+| **Permission** | `m02.artikel` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **60 passed (642 assertions)** (`ArtikelTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2021 modules`): semua **lulus** |
+| **Risiko** | Konsol editor visual `PG-021` (`/admin/website-and-cms`) akan disatukan pada `M02-006` s.d. `M02-009`. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-005` (FAQ) -> `M02-006` (SEO) -> `M02-007` (Banner) |
+
+---
+
+## Sprint `S02` — Bagian 9: `M02-005` FAQ (`PG-046`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-005` (FAQ) |
+| **Page ID** | `PG-046` (`/faq`) |
+| **Keputusan / Gap** | 1) Kategori bantuan FAQ disimpan di tabel V3 `pages` dengan prefix slug `faq-{category}` dan payload JSON `{items: [{question, answer_html}]}` yang tiap jawabannya disanitasi via `HtmlSanitizer`. 2) Publik hanya melihat kategori berstatus `published` dengan `published_at <= now` (`DATETIME(6)`) dari cache `cms.faq.public.v1` (TTL dibatasi jadwal terdekat); filter `category` dan pencarian `q` diproses di server. 3) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/FaqAction.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/{SaveFaqCategoryDraftRequest,PublishFaqCategoryRequest}.php`, `app/Http/Controllers/Cms/FaqController.php`, `routes/web.php`, `resources/js/layouts/public-layout.tsx`, `resources/js/pages/public/faq.tsx`, `tests/Feature/Cms/FaqTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `pages` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `GET /faq` (`faq.index`), `PUT /admin/website-and-cms/faqs/{category}` (`admin.cms.faqs.draft`), `POST /admin/website-and-cms/faqs/{category}/publish` (`admin.cms.faqs.publish`) |
+| **Permission** | `m02.faq` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **62 passed (717 assertions)** (`FaqTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2022 modules`): semua **lulus** |
+| **Risiko** | Konsol editor visual terpadu untuk halaman, artikel, FAQ, banner, SEO, testimoni, dan media library akan disediakan pada `PG-021` (`/admin/website-and-cms`) di `M02-006` s.d. `M02-009`. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-006` (SEO) -> `M02-007` (Banner) -> `M02-008` (Testimoni) -> `M02-009` (Media library) |
+
+---
+
+## Sprint `S02` — Bagian 10: `M02-006` SEO & Konsol CMS (`PG-021`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-006` (SEO) |
+| **Page ID** | `PG-021` (`/admin/website-and-cms`) + `/sitemap.xml` |
+| **Keputusan / Gap** | 1) Konfigurasi metadata SEO & canonical (`pages.slug = 'seo-config'`) disimpan dalam siklus `draft` -> `published` melalui `SeoAction`, memvalidasi skema canonical aman (`/` atau `http(s)://`) dan directive `robots`. 2) `GET /sitemap.xml` membangun sitemap XML hanya berisi URL publik terbit (`published_at <= now`), mengecualikan draft, konten terjadwal masa depan, rute `noindex`, dan rute admin/privat. 3) Halaman konsol `PG-021` (`/admin/website-and-cms`) dilindungi policy `cms.viewAny` dan menyediakan editor SEO + Homepage. 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/{SeoAction,LandingPageAction,ArtikelAction}.php`, `app/Domain/Cms/Queries/CmsOverviewQuery.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/{SaveSeoDraftRequest,PublishSeoRequest}.php`, `app/Http/Controllers/Cms/{SeoAndCmsPageController,HomepageController,KatalogController,LandingPageController,ArtikelController,FaqController}.php`, `routes/web.php`, `resources/js/components/seo-head.tsx`, `resources/js/pages/admin/website-and-cms.tsx`, `resources/js/pages/welcome.tsx`, `resources/js/pages/public/{programs,program-landing,articles,article-show,faq}.tsx`, `tests/Feature/Cms/SeoTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `pages`, `articles`, `banners`, `media_files` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `GET /sitemap.xml` (`sitemap.xml`), `GET /admin/website-and-cms` (`admin.cms.index`), `PUT /admin/website-and-cms/seo` (`admin.cms.seo.draft`), `POST /admin/website-and-cms/seo/publish` (`admin.cms.seo.publish`) |
+| **Permission** | `m02.seo`, `cms.viewAny` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **65 passed (778 assertions)** (`SeoTest`: 3 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2024 modules`): semua **lulus** |
+| **Risiko** | Konsol `PG-021` akan diperluas dengan panel Banner (`M02-007`), Testimoni (`M02-008`), dan Media Library (`M02-009`) pada iterasi berikutnya. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-007` (Banner) -> `M02-008` (Testimoni) -> `M02-009` (Media library) -> `M02-010` (Pencarian) |
+
+---
+
+## Sprint `S02` — Bagian 11: `M02-007` Banner (`PG-021`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-007` (Banner) |
+| **Page ID** | `PG-021` (`/admin/website-and-cms`) |
+| **Keputusan / Gap** | 1) `BannerAction` memusatkan query banner publik aktif (`cms.banners.active.v1` dengan TTL dinamis batas `start_at`/`end_at`) yang dipakai bersama oleh `HomepageAction` dan `LandingPageAction`. 2) Menolak `media_id` berstatus `private`, jadwal `end_at <= start_at`, serta `target_url` tidak aman (`javascript:`). 3) Panel Manajemen Banner Terjadwal ditambahkan ke `PG-021` (`/admin/website-and-cms`). 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/{BannerAction,HomepageAction,LandingPageAction}.php`, `app/Domain/Cms/Queries/CmsOverviewQuery.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/SaveBannerRequest.php`, `app/Http/Controllers/Cms/{BannerController,SeoAndCmsPageController}.php`, `routes/web.php`, `resources/js/pages/admin/website-and-cms.tsx`, `tests/Feature/Cms/BannerTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `banners` & `media_files` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `POST /admin/website-and-cms/banners` (`admin.cms.banners.store`), `PUT /admin/website-and-cms/banners/{banner}` (`admin.cms.banners.update`) |
+| **Permission** | `m02.banner` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **68 passed (824 assertions)** (`BannerTest`: 3 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2024 modules`): semua **lulus** |
+| **Risiko** | Penargetan audiens per segmen/program lanjutan akan terhubung setelah `M03-008` (Feature flag) dan `M03-001` (Program). |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-008` (Testimoni) -> `M02-009` (Media library) -> `M02-010` (Pencarian) |
+
+---
+
+## Sprint `S02` — Bagian 12: `M02-008` Testimoni (`PG-021`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-008` (Testimoni) |
+| **Page ID** | `PG-021` (`/admin/website-and-cms`) + tampilan publik di `PG-001` (`/`) |
+| **Keputusan / Gap** | 1) Testimoni disimpan pada `pages` (`slug = 'testimonial-{ulid}'`) dengan siklus moderasi `draft` (`pending`) -> `published` (`approved`, `verified = true`) atau `archived` (`rejected`). 2) Pengiriman oleh peserta (`POST /app/testimonials`) selalu masuk antrean `pending` tanpa HTML berbahaya; hanya testimoni terverifikasi yang tampil pada `PG-001` (`/`) tanpa mengekspos `user_id` atau catatan internal. 3) Panel Moderasi & Verifikasi Testimoni ditambahkan di `PG-021`. 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/{TestimoniAction,HomepageAction}.php`, `app/Domain/Cms/Queries/CmsOverviewQuery.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/{StoreTestimonialRequest,ModerateTestimonialRequest}.php`, `app/Http/Controllers/Cms/{TestimoniController,SeoAndCmsPageController}.php`, `routes/web.php`, `resources/js/pages/welcome.tsx`, `resources/js/pages/admin/website-and-cms.tsx`, `tests/Feature/Cms/TestimoniTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `pages` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `POST /app/testimonials` (`app.testimonials.store`), `POST /admin/website-and-cms/testimonials` (`admin.cms.testimonials.store`), `POST /admin/website-and-cms/testimonials/{page}/moderate` (`admin.cms.testimonials.moderate`) |
+| **Permission** | `m02.testimoni` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **70 passed (878 assertions)** (`TestimoniTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2024 modules`): semua **lulus** |
+| **Risiko** | Verifikasi keikutsertaan program otomatis (cross-check dengan `orders`/`exam_registrations`) akan ditambahkan setelah modul `M05`/`M07` tersedia. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-009` (Media library) -> `M02-010` (Pencarian) -> `M02-011` (Tema) -> `M02-012` (PWA) |
+
+---
+
+## Sprint `S02` — Bagian 13: `M02-009` Media Library (`PG-021`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-009` (Media library) |
+| **Page ID** | `PG-021` (`/admin/website-and-cms`) |
+| **Keputusan / Gap** | 1) `MediaLibraryAction` memvalidasi MIME aktual (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`, maks 5 MB; menolak `.svg`/`.html`), menetapkan disk dari `visibility` (`private` -> `local`, `public` -> `public`), menyimpan ke path ULID terkelola, serta menghitung checksum `sha256`. 2) Unduhan media (`GET /admin/website-and-cms/media/{media}`) menerapkan otorisasi `m02.media-library`, `Cache-Control: private, no-store`, dan `X-Content-Type-Options: nosniff`. 3) Penghapusan ditolak bila aset masih direferensikan di `banners`. 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/MediaLibraryAction.php`, `app/Domain/Cms/Queries/CmsOverviewQuery.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Requests/Cms/UploadMediaRequest.php`, `app/Http/Controllers/Cms/{MediaLibraryController,SeoAndCmsPageController}.php`, `routes/web.php`, `resources/js/pages/admin/website-and-cms.tsx`, `tests/Feature/Cms/MediaLibraryTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `media_files` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `POST /admin/website-and-cms/media` (`admin.cms.media.store`), `GET /admin/website-and-cms/media/{media}` (`admin.cms.media.show`), `DELETE /admin/website-and-cms/media/{media}` (`admin.cms.media.destroy`) |
+| **Permission** | `m02.media-library` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **72 passed (903 assertions)** (`MediaLibraryTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2024 modules`): semua **lulus** |
+| **Risiko** | Pemindaian antivirus eksternal dan CDN media opsional dapat ditambahkan pada fase hardening/deployment bila dibutuhkan. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-010` (Pencarian `/search`) -> `M02-011` (Tema) -> `M02-012` (PWA) |
+
+---
+
+## Sprint `S02` — Bagian 14: `M02-010` Pencarian Publik (`PG-047`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature ID** | `M02-010` (Pencarian) |
+| **Page ID** | `PG-047` (`/search`) |
+| **Keputusan / Gap** | 1) `PencarianAction` membangun indeks pencarian konten publik (`cms.search.index.v1`, TTL dinamis hingga jadwal terbit terdekat) hanya dari program, artikel, dan FAQ berstatus `published` dengan `published_at <= now('UTC')`, mengecualikan draft, jadwal masa depan, `seo-config`, testimoni belum disetujui, dan media privat. 2) Mendukung filter kata kunci `q` dan tipe `type` (`all`, `program`, `article`, `faq`), serta invalidasi indeks saat mutasi konten. 3) Endpoint reindex admin (`POST /admin/website-and-cms/search/reindex`) dilindungi permission `m02.pencarian` dan dicatat di `audit_logs`. 4) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Actions/{PencarianAction,LandingPageAction,ArtikelAction,FaqAction}.php`, `app/Domain/Identity/Actions/RbacAction.php`, `app/Policies/CmsPolicy.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Controllers/Cms/PencarianController.php`, `routes/web.php`, `resources/js/layouts/public-layout.tsx`, `resources/js/pages/public/search.tsx`, `tests/Feature/Cms/PencarianTest.php` |
+| **Migration** | Tidak ada migration baru (memakai tabel V3 `pages` & `articles` dari `2026_12_15_000004_create_cms_foundation_tables.php`) |
+| **Route** | `GET /search` (`search.index`), `POST /admin/website-and-cms/search/reindex` (`admin.cms.search.reindex`) |
+| **Permission** | `m02.pencarian` |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **74 passed (962 assertions)** (`PencarianTest`: 2 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2025 modules`): semua **lulus** |
+| **Risiko** | Indeks pencarian penuh untuk katalog produk berbayar/soal terbit dapat diperluas di fase integrasi `M07`. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S02` — M02 CMS: `M02-011` (Tema) -> `M02-012` (PWA) -> lanjut `S03` (`M03` MasterData) |
+
+---
+
+## Sprint `S02` — Bagian 15: `M02-011` Tema & `M02-012` PWA (`PG-018` & `PG-007`)
+
+| Kolom | Detail |
+|---|---|
+| **Feature IDs** | `M02-011` (Tema), `M02-012` (PWA) |
+| **Page IDs** | `PG-018` (`/app/settings`), `PG-007` (`/offline` fallback) |
+| **Keputusan / Gap** | 1) `TemaService` memvalidasi mode tema (`light`, `dark`, `system`), terintegrasi di `PG-018` (`AppearanceToggleTab`) dan header `PublicLayout` (`AppearanceToggleDropdown`) secara responsif. 2) `PwaService` & `PwaController` menyediakan `/manifest.webmanifest`, `/sw.js`, dan `/offline` dengan aturan service worker yang hanya men-cache fallback statis (`/offline`, `/favicon.ico`) dan mengecualikan `/api/`, `/app/`, `/admin/`, `/settings/`, `/login`, `/register`, `/logout`. 3) Kontrak detail di [S02_M02_CMS.md](contracts/S02_M02_CMS.md). |
+| **File Berubah / Baru** | `docs/contracts/S02_M02_CMS.md`, `app/Domain/Cms/Services/{TemaService,PwaService}.php`, `app/Http/Controllers/Cms/PwaController.php`, `app/Http/Controllers/Identity/PengaturanPageController.php`, `routes/web.php`, `resources/views/app.blade.php`, `resources/js/app.tsx`, `resources/js/layouts/public-layout.tsx`, `resources/js/pages/app/settings.tsx`, `resources/js/pages/public/offline.tsx`, `tests/Feature/Cms/ThemeAndPwaTest.php` |
+| **Migration** | Tidak ada migration baru |
+| **Route** | `GET /manifest.webmanifest` (`pwa.manifest`), `GET /sw.js` (`pwa.sw`), `GET /offline` (`pwa.offline`) |
+| **Test + Hasil Aktual** | `php artisan test` (MySQL `akulolos_testing`): **77 passed (1002 assertions)** (`ThemeAndPwaTest`: 3 passed) |
+| **Build & Lint** | `pint --test`, `prettier --check resources/`, `eslint .`, `tsc --noEmit`, `vite build` (`2027 modules`): semua **lulus** |
+| **Risiko** | Registrasi service worker pada `app.tsx` hanya aktif di mode produksi (`import.meta.env.PROD`); ikon raster `192x192`/`512x512` dapat ditambahkan di `public/` sebelum rilis PWA store/install prompt penuh. |
+| **Status** | **Done** |
+| **Next Task** | Sprint `S03` — `M03` MasterData (`M03-001` Program -> `M03-002` Periode -> `M03-003` Subtes) |

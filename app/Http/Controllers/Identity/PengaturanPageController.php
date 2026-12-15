@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Identity;
 
+use App\Domain\Cms\Services\TemaService;
 use App\Domain\Identity\Actions\ConsentAction;
 use App\Domain\Identity\Actions\PenghapusanAkunAction;
 use App\Domain\Identity\Actions\SesiPerangkatAction;
@@ -18,6 +19,7 @@ class PengaturanPageController extends Controller
         SesiPerangkatAction $sessions,
         ConsentAction $consents,
         PenghapusanAkunAction $deletion,
+        TemaService $tema,
     ): Response {
         /** @var User $user */
         $user = $request->user();
@@ -48,6 +50,7 @@ class PengaturanPageController extends Controller
             'consents' => $consents->summaryForUser($user),
             'deletionRequest' => $deletion->latestForUser($user),
             'deletionGraceDays' => $deletion->graceDays(),
+            'theme' => $tema->config(),
             'mfaSetup' => $request->session()->get('mfa_setup'),
             'status' => $request->session()->get('status'),
         ]);

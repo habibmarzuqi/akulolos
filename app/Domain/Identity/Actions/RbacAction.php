@@ -26,6 +26,16 @@ class RbacAction
         'm01.profil' => 'Kelola profil pengguna',
         'm01.consent' => 'Kelola persetujuan privasi pengguna',
         'm01.penghapusan-akun' => 'Kelola permintaan penghapusan akun dan retensi',
+        'm02.homepage' => 'Kelola konten draft dan publikasi homepage',
+        'm02.landing-page' => 'Kelola konfigurasi draft dan publikasi landing page program',
+        'm02.katalog' => 'Kelola pengantar dan kurasi katalog program publik',
+        'm02.artikel' => 'Kelola draft dan publikasi terjadwal artikel',
+        'm02.faq' => 'Kelola kategori dan pertanyaan bantuan FAQ',
+        'm02.seo' => 'Kelola metadata SEO, canonical, dan sitemap publik',
+        'm02.banner' => 'Kelola jadwal dan publikasi banner promosi publik',
+        'm02.testimoni' => 'Kelola moderasi dan verifikasi testimoni peserta',
+        'm02.media-library' => 'Kelola unggah, akses, dan penghapusan aset media CMS',
+        'm02.pencarian' => 'Kelola indeks pencarian konten publik',
     ];
 
     public function __construct(
