@@ -36,6 +36,7 @@ class RbacAction
         'm02.testimoni' => 'Kelola moderasi dan verifikasi testimoni peserta',
         'm02.media-library' => 'Kelola unggah, akses, dan penghapusan aset media CMS',
         'm02.pencarian' => 'Kelola indeks pencarian konten publik',
+        'm03.program' => 'Kelola kategori seleksi dan program master data',
     ];
 
     public function __construct(

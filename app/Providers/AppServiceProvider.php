@@ -7,6 +7,7 @@ use App\Domain\Security\Actions\RateLimitAction;
 use App\Domain\Security\Contracts\PermissionResolver;
 use App\Models\User;
 use App\Policies\CmsPolicy;
+use App\Policies\MasterDataPolicy;
 use App\Policies\RbacPolicy;
 use App\Policies\SecurityPolicy;
 use Illuminate\Support\Facades\Gate;
@@ -48,5 +49,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('m02.testimoni', [CmsPolicy::class, 'manageTestimonials']);
         Gate::define('m02.media-library', [CmsPolicy::class, 'manageMediaLibrary']);
         Gate::define('m02.pencarian', [CmsPolicy::class, 'manageSearch']);
+        Gate::define('master_data.viewAny', [MasterDataPolicy::class, 'viewAny']);
+        Gate::define('m03.program', [MasterDataPolicy::class, 'manageProgram']);
     }
 }

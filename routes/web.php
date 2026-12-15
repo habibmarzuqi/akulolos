@@ -18,6 +18,8 @@ use App\Http\Controllers\Identity\DeviceSessionController;
 use App\Http\Controllers\Identity\MfaController;
 use App\Http\Controllers\Identity\PengaturanPageController;
 use App\Http\Controllers\Identity\ProfileSettingsController;
+use App\Http\Controllers\MasterData\MasterDataPageController;
+use App\Http\Controllers\MasterData\ProgramController;
 use App\Http\Controllers\Security\SecurityInfraPageController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -76,6 +78,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/app/testimonials', [TestimoniController::class, 'submit'])
         ->middleware('throttle:api-write')
         ->name('app.testimonials.store');
+});
+
+Route::middleware(['auth', 'verified'])->prefix('admin/master-data')->name('admin.master_data.')->group(function () {
+    Route::get('/', [MasterDataPageController::class, 'index'])->name('index');
+    Route::post('/programs', [ProgramController::class, 'store'])
+        ->middleware('throttle:security-admin')
+        ->name('programs.store');
+    Route::put('/programs/{program}', [ProgramController::class, 'update'])
+        ->middleware('throttle:security-admin')
+        ->name('programs.update');
+    Route::delete('/programs/{program}', [ProgramController::class, 'destroy'])
+        ->middleware('throttle:security-admin')
+        ->name('programs.destroy');
 });
 
 Route::middleware(['auth', 'verified'])->prefix('admin/website-and-cms')->name('admin.cms.')->group(function () {

@@ -322,3 +322,21 @@
 | **Risiko** | Registrasi service worker pada `app.tsx` hanya aktif di mode produksi (`import.meta.env.PROD`); ikon raster `192x192`/`512x512` dapat ditambahkan di `public/` sebelum rilis PWA store/install prompt penuh. |
 | **Status** | **Done** |
 | **Next Task** | Sprint `S03` — `M03` MasterData (`M03-001` Program -> `M03-002` Periode -> `M03-003` Subtes) |
+
+---
+
+### S03 — M03 MasterData
+
+#### M03-001 — Program (`PG-022`)
+
+| Field | Detail |
+| :--- | :--- |
+| **Task ID** | `M03-001` (`PG-022` `/admin/master-data`) |
+| **Kontrak** | [S03_M03_MASTERDATA.md](docs/contracts/S03_M03_MASTERDATA.md) |
+| **Migration & Model** | `2026_12_15_000005_create_master_data_tables.php` (`programs`, `periods`, `competencies`, `institutions`, `formations`, `DATETIME(6)`, `ON DELETE RESTRICT`), model `Program`, `Period`, `Competency`, `Institution`, `Formation` |
+| **Backend & RBAC** | `ProgramAction` (slug validation, immutable slug on update, guard delete bila direferensikan `periods`/`competencies`, `audit_logs` `m03.program.*`), `MasterDataOverviewQuery`, `MasterDataPolicy`, `RbacAction` (`m03.program`), `AppServiceProvider` (`master_data.viewAny`, `m03.program`), `StoreProgramRequest`, `UpdateProgramRequest`, `MasterDataPageController`, `ProgramController`, routes `/admin/master-data*` |
+| **Frontend** | `resources/js/pages/admin/master-data.tsx` (`PG-022`) |
+| **Verifikasi** | `php artisan migrate --force` -> `migrate:rollback --step=1 --force` -> `migrate --force` (`DONE`); `php vendor/bin/pint --test` (`passed`); `npm.cmd run format:check`, `npm.cmd run lint:check`, `npm.cmd run typecheck` (exit 0); `npm.cmd run build` (`2028 modules`, `manifest.json` 24.78 kB); `php artisan test` (`79 passed (1032 assertions)`, termasuk `ProgramTest`: 2 passed) |
+| **Status** | **Done** |
+| **Next Task** | `M03-002` Periode -> `M03-003` Subtes |
+
