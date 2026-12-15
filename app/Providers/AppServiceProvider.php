@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+use App\Domain\Security\Actions\RateLimitAction;
+use App\Domain\Security\Contracts\PermissionResolver;
+use App\Domain\Security\Services\DefaultDenyPermissionResolver;
+use App\Models\User;
+use App\Policies\SecurityPolicy;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(PermissionResolver::class, DefaultDenyPermissionResolver::class);
     }
 
     /**
@@ -19,6 +25,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        RateLimitAction::registerLimiters();
+
+        Gate::define('security.viewAny', [SecurityPolicy::class, 'viewAny']);
+        Gate::define('m21.enkripsi', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.enkripsi'));
+        Gate::define('m21.secrets', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.secrets'));
+        Gate::define('m21.backup', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.backup'));
+        Gate::define('m21.restore', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.restore'));
+        Gate::define('m21.rate-limit', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.rate-limit'));
     }
 }
