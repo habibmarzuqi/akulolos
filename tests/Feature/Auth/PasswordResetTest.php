@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -69,5 +70,50 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_password_reset_token_is_single_use_and_revokes_active_sessions(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+
+        DB::table('sessions')->insert([
+            'id' => 'active-session-before-reset',
+            'user_id' => $user->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => base64_encode('test'),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        $capturedToken = null;
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use (&$capturedToken) {
+            $capturedToken = $notification->token;
+
+            return true;
+        });
+
+        $this->post('/reset-password', [
+            'token' => $capturedToken,
+            'email' => $user->email,
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('login'));
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'active-session-before-reset']);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $user->id,
+            'action' => 'm01.password.reset',
+        ]);
+
+        $this->post('/reset-password', [
+            'token' => $capturedToken,
+            'email' => $user->email,
+            'password' => 'AnotherPass123!',
+            'password_confirmation' => 'AnotherPass123!',
+        ])->assertSessionHasErrors('email');
     }
 }

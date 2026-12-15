@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Identity\Actions\AuthenticateUser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,7 @@ use Inertia\Response;
 class AuthenticatedSessionController extends Controller
 {
     /**
-     * Show the login page.
+     * Show the login page (PG-005).
      */
     public function create(Request $request): Response
     {
@@ -27,11 +28,13 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, AuthenticateUser $authenticateUser): RedirectResponse
     {
-        $request->authenticate();
+        $result = $authenticateUser->execute($request);
 
-        $request->session()->regenerate();
+        if ($result['mfa_required']) {
+            return to_route('mfa.challenge');
+        }
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

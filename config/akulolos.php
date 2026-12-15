@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'identity' => [
+        'active_consent_version' => env('AKULOLOS_CONSENT_VERSION', '1.0'),
+        'mfa_issuer' => env('AKULOLOS_MFA_ISSUER', env('APP_NAME', 'AKULOLOS')),
+        'default_timezone' => env('AKULOLOS_DEFAULT_TIMEZONE', 'Asia/Jakarta'),
+    ],
     'security' => [
         'require_tls' => env('AKULOLOS_REQUIRE_TLS', env('APP_ENV') === 'production'),
         'private_disk' => env('AKULOLOS_PRIVATE_DISK', 'local'),
