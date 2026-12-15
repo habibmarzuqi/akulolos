@@ -3,8 +3,26 @@
 return [
     'identity' => [
         'active_consent_version' => env('AKULOLOS_CONSENT_VERSION', '1.0'),
+        'consent_purposes' => [
+            'terms_privacy' => [
+                'label' => 'Syarat Layanan & Kebijakan Privasi',
+                'required' => true,
+                'active_version' => env('AKULOLOS_CONSENT_VERSION', '1.0'),
+            ],
+            'marketing_updates' => [
+                'label' => 'Informasi Program & Pembaruan Belajar',
+                'required' => false,
+                'active_version' => '1.0',
+            ],
+            'analytics_personalization' => [
+                'label' => 'Personalisasi Analitik & Rekomendasi Belajar',
+                'required' => false,
+                'active_version' => '1.0',
+            ],
+        ],
         'mfa_issuer' => env('AKULOLOS_MFA_ISSUER', env('APP_NAME', 'AKULOLOS')),
         'default_timezone' => env('AKULOLOS_DEFAULT_TIMEZONE', 'Asia/Jakarta'),
+        'account_deletion_grace_days' => (int) env('AKULOLOS_ACCOUNT_DELETION_GRACE_DAYS', 7),
     ],
     'security' => [
         'require_tls' => env('AKULOLOS_REQUIRE_TLS', env('APP_ENV') === 'production'),

@@ -2,10 +2,11 @@
 
 namespace App\Providers;
 
+use App\Domain\Identity\Services\DbPermissionResolver;
 use App\Domain\Security\Actions\RateLimitAction;
 use App\Domain\Security\Contracts\PermissionResolver;
-use App\Domain\Security\Services\DefaultDenyPermissionResolver;
 use App\Models\User;
+use App\Policies\RbacPolicy;
 use App\Policies\SecurityPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -17,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(PermissionResolver::class, DefaultDenyPermissionResolver::class);
+        $this->app->singleton(PermissionResolver::class, DbPermissionResolver::class);
     }
 
     /**
@@ -33,5 +34,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('m21.backup', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.backup'));
         Gate::define('m21.restore', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.restore'));
         Gate::define('m21.rate-limit', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm21.rate-limit'));
+        Gate::define('rbac.viewAny', [RbacPolicy::class, 'viewAny']);
+        Gate::define('m01.rbac', fn (User $user): bool => app(PermissionResolver::class)->hasPermission($user, 'm01.rbac'));
     }
 }
